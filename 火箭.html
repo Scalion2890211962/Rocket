@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTML5 火箭（鼠标跟随版）</title>
+    <style>
+        /* 页面基础样式 */
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #0b132b 0%, #1c2541 100%);
+            min-height: 100vh;
+            overflow: hidden; /* 隐藏溢出内容 */
+            cursor: none; /* 隐藏原生鼠标指针（可选） */
+        }
+
+        /* 星空背景 */
+        .stars {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 0h20v20H0V0zm2 18a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm14-2a1 1 0 1 1 0-2 1 1 0 0 1 0 2zM4 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm12 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2zM6 10a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm8 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm-8 4a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm8 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2z' fill='%23ffffff' fill-opacity='0.2' fill-rule='evenodd'/%3E%3C/svg%3E");
+            opacity: 0.6;
+            z-index: 0;
+        }
+
+        /* 火箭容器（跟随鼠标核心） */
+        .rocket-container {
+            position: absolute; /* 改为绝对定位，才能自由移动 */
+            z-index: 1;
+            transform-origin: center center;
+            transition: transform 0.1s ease; /* 轻微缓动，更丝滑 */
+            /* 取消原有升空动画，改为跟随鼠标 */
+        }
+
+        /* 鼠标悬浮火箭轻微放大 */
+        .rocket-container:hover {
+            transform: scale(1.05);
+        }
+
+        /* 火箭主体 */
+        .rocket {
+            width: 60px;
+            height: 120px;
+            position: relative;
+        }
+
+        /* 火箭头部 */
+        .rocket-head {
+            width: 0;
+            height: 0;
+            border-left: 30px solid transparent;
+            border-right: 30px solid transparent;
+            border-bottom: 40px solid #5bc0be;
+            position: absolute;
+            top: 0;
+            box-shadow: inset -5px -5px 0 rgba(255,255,255,0.3);
+        }
+
+        /* 火箭箭体 */
+        .rocket-body {
+            width: 60px;
+            height: 80px;
+            background: linear-gradient(to bottom, #3a506b 0%, #1c2541 100%);
+            border-radius: 8px 8px 0 0;
+            position: absolute;
+            top: 40px;
+            box-shadow: 
+                inset 0 5px 0 rgba(255,255,255,0.2),
+                0 3px 0 #000,
+                inset 0 -5px 0 rgba(0,0,0,0.2);
+            background-image: 
+                repeating-linear-gradient(
+                    to bottom,
+                    transparent,
+                    transparent 10px,
+                    rgba(255,255,255,0.1) 10px,
+                    rgba(255,255,255,0.1) 12px
+                );
+        }
+
+        /* 箭体窗户 */
+        .rocket-window {
+            width: 20px;
+            height: 20px;
+            background: radial-gradient(circle at 60% 40%, #ffd6a5, #ff9f1c);
+            border-radius: 50%;
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            box-shadow: 
+                inset 0 2px 0 rgba(255,255,255,0.5),
+                0 0 5px rgba(255,214,165,0.5);
+        }
+
+        /* 火箭尾翼 */
+        .rocket-fin-left {
+            width: 30px;
+            height: 50px;
+            background: linear-gradient(to right, #3a506b, #1c2541);
+            position: absolute;
+            bottom: 0;
+            left: -20px;
+            transform: skewX(30deg);
+            border-radius: 0 0 0 5px;
+            box-shadow: inset 3px 0 0 rgba(255,255,255,0.1);
+        }
+
+        .rocket-fin-right {
+            width: 30px;
+            height: 50px;
+            background: linear-gradient(to left, #3a506b, #1c2541);
+            position: absolute;
+            bottom: 0;
+            right: -20px;
+            transform: skewX(-30deg);
+            border-radius: 0 0 5px 0;
+            box-shadow: inset -3px 0 0 rgba(255,255,255,0.1);
+        }
+
+        /* 火箭火焰 */
+        .rocket-flame {
+            position: absolute;
+            bottom: -70px;
+            left: 20px;
+            width: 20px;
+            height: 80px;
+            background: linear-gradient(to bottom, #ff9f1c 0%, #ff5e5b 50%, #ff3366 100%);
+            border-radius: 50% 50% 0 0;
+            animation: flame 0.5s ease-in-out infinite alternate;
+            box-shadow: 0 0 15px rgba(255, 94, 91, 0.8);
+        }
+
+        /* 火焰外层 */
+        .rocket-flame-outer {
+            position: absolute;
+            bottom: -75px;
+            left: 15px;
+            width: 30px;
+            height: 70px;
+            background: linear-gradient(to bottom, rgba(255, 159, 28, 0.6), rgba(255, 94, 91, 0.2));
+            border-radius: 50% 50% 0 0;
+            animation: flame-outer 0.4s ease-in-out infinite alternate;
+        }
+
+        /* 火焰粒子 */
+        .rocket-sparks {
+            position: absolute;
+            bottom: -80px;
+            left: 18px;
+            width: 24px;
+            height: 40px;
+            background: 
+                radial-gradient(circle, #fff 1px, transparent 1px),
+                radial-gradient(circle, #ff9f1c 1px, transparent 1px),
+                radial-gradient(circle, #ff5e5b 1px, transparent 1px);
+            background-size: 8px 8px;
+            background-position: 0 0, 4px 4px, 8px 8px;
+            animation: sparks 0.3s ease-in-out infinite;
+            opacity: 0.8;
+        }
+
+        /* 烟雾轨迹 */
+        .rocket-smoke {
+            position: absolute;
+            bottom: -100px;
+            left: 10px;
+            width: 40px;
+            height: 100px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            filter: blur(8px);
+            animation: smoke 3s ease-in-out infinite;
+            opacity: 0;
+        }
+
+        /* 火焰动画 */
+        @keyframes flame {
+            0% {
+                width: 20px;
+                height: 80px;
+                bottom: -70px;
+                left: 20px;
+            }
+            100% {
+                width: 25px;
+                height: 90px;
+                bottom: -80px;
+                left: 17px;
+            }
+        }
+
+        @keyframes flame-outer {
+            0% {
+                width: 30px;
+                height: 70px;
+                bottom: -75px;
+                left: 15px;
+            }
+            100% {
+                width: 35px;
+                height: 75px;
+                bottom: -80px;
+                left: 12px;
+            }
+        }
+
+        @keyframes sparks {
+            0% {
+                background-position: 0 0, 4px 4px, 8px 8px;
+                opacity: 0.8;
+            }
+            100% {
+                background-position: 0 -8px, 4px -4px, 8px 0;
+                opacity: 0.4;
+            }
+        }
+
+        @keyframes smoke {
+            0% {
+                transform: translateY(0) scale(0.8);
+                opacity: 0.2;
+            }
+            50% {
+                transform: translateY(-20px) scale(1.2);
+                opacity: 0.1;
+            }
+            100% {
+                transform: translateY(-40px) scale(1.5);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="stars"></div>
+    <div class="rocket-container">
+        <div class="rocket">
+            <div class="rocket-head"></div>
+            <div class="rocket-body">
+                <div class="rocket-window"></div>
+            </div>
+            <div class="rocket-fin-left"></div>
+            <div class="rocket-fin-right"></div>
+            <div class="rocket-smoke"></div>
+            <div class="rocket-flame-outer"></div>
+            <div class="rocket-flame"></div>
+            <div class="rocket-sparks"></div>
+        </div>
+    </div>
+
+    <!-- 核心：添加JS实现鼠标跟随 -->
+    <script>
+        // 获取火箭容器元素
+        const rocketContainer = document.querySelector('.rocket-container');
+        // 获取火箭宽度和高度（用于居中跟随）
+        const rocketWidth = 60;
+        const rocketHeight = 120;
+
+        // 监听鼠标移动事件
+        document.addEventListener('mousemove', (e) => {
+            // 计算火箭位置：鼠标坐标 - 火箭一半尺寸，让火箭中心对准鼠标
+            const x = e.clientX - rocketWidth / 2;
+            const y = e.clientY - rocketHeight / 2;
+            
+            // 设置火箭位置
+            rocketContainer.style.left = `${x}px`;
+            rocketContainer.style.top = `${y}px`;
+        });
+    </script>
+</body>
+</html>
